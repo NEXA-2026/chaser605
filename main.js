@@ -595,6 +595,266 @@
   }
 
   /* ---------- Live radar (Leaflet + RainViewer, with motion-extrapolation nowcast) + visitor location ---------- */
+
+  /* ---------- Air quality (Open-Meteo / CAMS), same visitor location as radar ---------- */
+  function initAir() {
+    var body = $('#air-body'), placeEl = $('#air-place'), form = $('#air-search'), qEl = $('#air-q'), nearBtn = $('#air-near');
+    if (!body || !form) return null;
+    var tok = 0, lastKey = null, defaultTimer = null, mode = 'near', here = null;
+    var STATES = { AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia' };
+    var CATS = [
+      { max: 50, name: 'Good', color: '#00e400', ink: '#102010', tip: 'Sky\'s wide open. Great day to chase — or just sit on the porch and watch the clouds roll by.' },
+      { max: 100, name: 'Moderate', color: '#ffff00', ink: '#1a0f07', tip: 'Air\'s a little dusty, like a gravel-road chase. Most folks are fine; sensitive lungs might want the windows up.' },
+      { max: 150, name: 'Unhealthy for Sensitive Groups', color: '#ff7e00', ink: '#1a0f07', tip: 'The air\'s getting thick. If you\'ve got asthma, little ones, or grandparents in the chase vehicle, maybe take it easy outdoors.' },
+      { max: 200, name: 'Unhealthy', color: '#ff0000', ink: '#fff', tip: 'This ain\'t just haze — it\'s a wall. Best to park the long outdoor stretch and keep the doors shut.' },
+      { max: 300, name: 'Very Unhealthy', color: '#8f3f97', ink: '#fff', tip: 'Air quality\'s in the danger zone. Stay inside if you can — even seasoned chasers need clean air.' },
+      { max: 500, name: 'Hazardous', color: '#7e0023', ink: '#fff', tip: 'Red-flag air. Treat this like a warning siren: stay indoors and wait it out.' }
+    ];
+    var POL = [
+      { key: 'pm2_5', aqi: 'us_aqi_pm2_5', name: 'PM2.5', full: 'Fine particles' },
+      { key: 'pm10', aqi: 'us_aqi_pm10', name: 'PM10', full: 'Coarse particles' },
+      { key: 'ozone', aqi: 'us_aqi_ozone', name: 'Ozone', full: 'Ozone (O₃)' },
+      { key: 'nitrogen_dioxide', aqi: 'us_aqi_nitrogen_dioxide', name: 'NO₂', full: 'Nitrogen dioxide' },
+      { key: 'sulphur_dioxide', aqi: 'us_aqi_sulphur_dioxide', name: 'SO₂', full: 'Sulfur dioxide' },
+      { key: 'carbon_monoxide', aqi: 'us_aqi_carbon_monoxide', name: 'CO', full: 'Carbon monoxide' }
+    ];
+    var POLLEN = [
+      { key: 'alder_pollen', name: 'Alder' },
+      { key: 'birch_pollen', name: 'Birch' },
+      { key: 'grass_pollen', name: 'Grass' },
+      { key: 'ragweed_pollen', name: 'Ragweed' },
+      { key: 'mugwort_pollen', name: 'Mugwort' },
+      { key: 'olive_pollen', name: 'Olive' }
+    ];
+
+    function catOf(n) {
+      if (n == null || !isFinite(n)) return null;
+      for (var i = 0; i < CATS.length; i++) if (n <= CATS[i].max) return CATS[i];
+      return CATS[CATS.length - 1];
+    }
+    function fmtN(v, d) {
+      if (v == null || !isFinite(+v)) return '—';
+      var n = (+v).toFixed(d == null ? 1 : d);
+      return n.replace(/\.0+$/, '').replace(/(\.\d)0$/, '$1');
+    }
+    function fmtWhen(s) {
+      if (!s) return '';
+      var mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var h = +s.slice(11, 13), min = s.slice(14, 16), ap = h >= 12 ? 'p.m.' : 'a.m.', h12 = h % 12 || 12;
+      return h12 + (min && min !== '00' ? ':' + min : '') + ' ' + ap + ' ' + mon[+s.slice(5, 7) - 1] + ' ' + (+s.slice(8, 10));
+    }
+    function hourLab(s) {
+      var h = +s.slice(11, 13), ap = h >= 12 ? 'p' : 'a', h12 = h % 12 || 12;
+      return h12 + ap;
+    }
+    function uvInfo(v) {
+      if (v == null || !isFinite(v)) return null;
+      var name = v < 3 ? 'Low' : v < 6 ? 'Moderate' : v < 8 ? 'High' : v < 11 ? 'Very High' : 'Extreme';
+      var color = v < 3 ? '#3ea72d' : v < 6 ? '#fff300' : v < 8 ? '#f18b00' : v < 11 ? '#e53210' : '#b567a4';
+      var ink = (v >= 3 && v < 6) ? '#1a0f07' : '#fff';
+      if (v < 3) ink = '#102010';
+      return { name: name, color: color, ink: ink };
+    }
+    function pollenInfo(v) {
+      if (v == null || !isFinite(v)) return null;
+      var name = v <= 0 ? 'None' : v < 30 ? 'Low' : v < 50 ? 'Moderate' : v < 100 ? 'High' : 'Very High';
+      var color = v <= 0 ? '#cfe6ff' : v < 30 ? '#00e400' : v < 50 ? '#ffff00' : v < 100 ? '#ff7e00' : '#ff0000';
+      var ink = (v >= 30 && v < 50) ? '#1a0f07' : (v <= 0 ? '#0b2a4a' : (v < 30 ? '#102010' : '#1a0f07'));
+      if (v >= 100) ink = '#fff';
+      return { name: name, color: color, ink: ink };
+    }
+
+    function gaugeSvg(aqi) {
+      var c = catOf(aqi) || CATS[0], maxG = 300, v = aqi == null ? 0 : Math.max(0, Math.min(maxG, aqi));
+      var cx = 100, cy = 112, r = 86;
+      function pt(frac) {
+        var ang = Math.PI * (1 - frac);
+        return { x: +(cx + r * Math.cos(ang)).toFixed(2), y: +(cy - r * Math.sin(ang)).toFixed(2) };
+      }
+      function arc(a0, a1, color, w) {
+        var p0 = pt(a0 / maxG), p1 = pt(a1 / maxG);
+        return '<path d="M' + p0.x + ' ' + p0.y + ' A' + r + ' ' + r + ' 0 0 1 ' + p1.x + ' ' + p1.y + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="butt"/>';
+      }
+      var track = '', last = 0;
+      for (var i = 0; i < CATS.length; i++) {
+        var top = Math.min(CATS[i].max, maxG);
+        if (top > last) track += arc(last, top, CATS[i].color, 14);
+        last = top;
+        if (last >= maxG) break;
+      }
+      var needle = pt(v / maxG);
+      return '<svg class="aqi-gauge" viewBox="0 0 200 132" role="img" aria-label="' + esc('U.S. Air Quality Index ' + (aqi == null ? 'unavailable' : Math.round(aqi) + ', ' + c.name)) + '">' +
+        '<path d="M14 112 A86 86 0 0 1 186 112" fill="none" stroke="#1a0f07" stroke-width="18" stroke-linecap="butt"/>' +
+        track +
+        '<line x1="' + cx + '" y1="' + cy + '" x2="' + needle.x + '" y2="' + needle.y + '" stroke="#1a0f07" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="var(--bolt)" stroke="#1a0f07" stroke-width="2.5"/>' +
+        '</svg>';
+    }
+
+    function setPlace(place, how) {
+      if (!placeEl) return;
+      if (mode === 'search' && how !== 'search') return;
+      var tag = how === 'ip' ? ' (approx.)' : how === 'default' ? ' (default)' : how === 'search' ? ' (search)' : '';
+      placeEl.textContent = place + tag;
+    }
+
+    function render(j, lat, lon) {
+      var cur = j.current || {}, units = j.current_units || {}, aqi = cur.us_aqi, c = catOf(aqi);
+      if (c == null) {
+        body.innerHTML = '<div class="card air-fail"><p>💨 Air quality didn\'t come back for this spot. Try another city, or check <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>.</p></div>';
+        return;
+      }
+      var driver = null, best = -1;
+      POL.forEach(function (p) {
+        var v = cur[p.aqi];
+        if (v != null && v > best) { best = v; driver = p; }
+      });
+      var driverLine = driver && best >= 0 ? 'Driven mainly by ' + driver.full + '.' : '';
+      var html = '<div class="air-hero">' +
+        '<div class="card air-gauge-card">' + gaugeSvg(aqi) +
+          '<div class="aqi-num">' + Math.round(aqi) + '</div>' +
+          '<div class="aqi-cat" style="background:' + c.color + ';color:' + c.ink + '">' + esc(c.name) + '</div>' +
+          (driverLine ? '<p class="aqi-driver">' + esc(driverLine) + '</p>' : '') +
+        '</div>' +
+        '<div class="card air-copy"><h3>Chase-day tip</h3><p class="air-tip">' + esc(c.tip) + '</p>' +
+          '<p class="air-updated">As of ' + esc(fmtWhen(cur.time)) + ' local time · model data, not a backyard sensor.</p></div>' +
+        '</div>';
+
+      html += '<div class="air-pollutants">';
+      POL.forEach(function (p) {
+        var pc = catOf(cur[p.aqi]), unit = units[p.key] || 'µg/m³';
+        var chip = pc ? '<span class="air-chip" style="background:' + pc.color + ';color:' + pc.ink + '">' + esc(pc.name === 'Unhealthy for Sensitive Groups' ? 'USG' : pc.name) + '</span>' : '';
+        html += '<div class="card air-tile" title="' + esc(p.full) + '"><h3>' + esc(p.name) + chip + '</h3>' +
+          '<div class="val">' + fmtN(cur[p.key], p.key === 'carbon_monoxide' ? 0 : 1) + '<small> ' + esc(unit) + '</small></div></div>';
+      });
+      html += '</div>';
+
+      var extras = '';
+      var uv = uvInfo(cur.uv_index);
+      if (uv) {
+        extras += '<div class="card air-tile"><h3>UV Index<span class="air-chip" style="background:' + uv.color + ';color:' + uv.ink + '">' + esc(uv.name) + '</span></h3>' +
+          '<div class="val">' + fmtN(cur.uv_index, 1) + '</div></div>';
+      }
+      POLLEN.forEach(function (p) {
+        var info = pollenInfo(cur[p.key]);
+        if (!info) return;
+        extras += '<div class="card air-tile"><h3>' + esc(p.name) + ' pollen<span class="air-chip" style="background:' + info.color + ';color:' + info.ink + '">' + esc(info.name) + '</span></h3>' +
+          '<div class="val">' + fmtN(cur[p.key], 0) + '<small> grains/m³</small></div></div>';
+      });
+      if (extras) html += '<div class="air-extra">' + extras + '</div>';
+
+      var times = (j.hourly && j.hourly.time) || [], vals = (j.hourly && j.hourly.us_aqi) || [];
+      var start = 0;
+      if (cur.time) {
+        for (var i = 0; i < times.length; i++) if (times[i] >= cur.time) { start = i; break; }
+      }
+      var end = Math.min(times.length, start + 36);
+      var sliceT = times.slice(start, end), sliceV = vals.slice(start, end);
+      var nums = sliceV.filter(function (x) { return x != null && isFinite(x); });
+      if (nums.length) {
+        var maxV = Math.max.apply(null, nums), scale = Math.max(100, Math.ceil(maxV / 50) * 50);
+        var bars = '', hi = nums[0], lo = nums[0];
+        for (i = 0; i < sliceT.length; i++) {
+          var av = sliceV[i], ac = catOf(av), isNow = i === 0;
+          if (av != null && isFinite(av)) { if (av > hi) hi = av; if (av < lo) lo = av; }
+          var h = av == null ? 0 : Math.max(3, (av / scale) * 100);
+          var lab = isNow ? 'NOW' : (i % 3 === 0 ? hourLab(sliceT[i]) : '');
+          var title = (isNow ? 'Now · ' : hourLab(sliceT[i]) + ' · ') + (av == null ? 'no data' : Math.round(av) + (ac ? ' ' + ac.name : ''));
+          bars += '<div class="air-hr' + (isNow ? ' is-now' : '') + '" title="' + esc(title) + '"><div class="air-hr-col">' +
+            (av != null ? '<span class="air-hr-val">' + Math.round(av) + '</span><span class="air-hr-bar" style="height:' + h.toFixed(1) + '%;background:' + (ac ? ac.color : '#888') + '"></span>' : '') +
+            '</div><div class="air-hr-lab">' + esc(lab) + '</div></div>';
+        }
+        var legend = CATS.map(function (x) {
+          var short = x.name === 'Unhealthy for Sensitive Groups' ? 'Sensitive' : x.name;
+          return '<span><i style="background:' + x.color + '"></i>' + short + '</span>';
+        }).join('');
+        html += '<div class="card air-chart-card"><h3>Hourly U.S. AQI, next ' + sliceT.length + ' hours</h3>' +
+          '<div class="air-legend">' + legend + '</div>' +
+          '<div class="air-chart" role="img" aria-label="' + esc('Hourly U.S. AQI forecast starting now. Values range from ' + Math.round(lo) + ' to ' + Math.round(hi) + '.') + '">' + bars + '</div></div>';
+      }
+      body.innerHTML = html;
+    }
+
+    function load(lat, lon, how, place) {
+      clearTimeout(defaultTimer);
+      if (how !== 'search') {
+        here = { lat: lat, lon: lon, how: how, place: place || (how === 'default' ? 'Sioux Falls, SD' : 'your area') };
+        if (mode === 'search') return;
+      }
+      lat = +(+lat).toFixed(2); lon = +(+lon).toFixed(2);
+      setPlace(place || (how === 'default' ? 'Sioux Falls, SD' : how === 'search' ? 'that spot' : 'your area'), how);
+      var key = lat + ',' + lon + ':' + mode;
+      if (key === lastKey) return;
+      lastKey = key;
+      var t = ++tok;
+      body.innerHTML = '<div class="card"><p class="muted">💨 Sniffing the air…</p></div>';
+      var url = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + lat + '&longitude=' + lon +
+        '&current=us_aqi,us_aqi_pm2_5,us_aqi_pm10,us_aqi_ozone,us_aqi_nitrogen_dioxide,us_aqi_sulphur_dioxide,us_aqi_carbon_monoxide,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,uv_index,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen' +
+        '&hourly=us_aqi&forecast_days=2&timezone=auto';
+      fetchJSONTimeout(url, 10000).then(function (j) {
+        if (t !== tok) return;
+        render(j, lat, lon);
+      }).catch(function () {
+        if (t !== tok) return;
+        lastKey = null;
+        body.innerHTML = '<div class="card air-fail"><p>💨 The air-quality report got blown off the map. Try refreshing in a bit, or check <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>.</p></div>';
+      });
+    }
+
+    function geocodeOm(q) {
+      var parts = q.split(',').map(function (s) { return s.trim(); }), name = parts[0], hint = (parts[1] || '').toUpperCase();
+      var zip = (q.match(/\b(\d{5})\b/) || [])[1];
+      return fetchJSONTimeout('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=' + encodeURIComponent(name), 8000).then(function (j) {
+        var r = j.results || []; if (!r.length) return null;
+        var full = STATES[hint] || hint;
+        var pick = null;
+        if (zip) pick = r.filter(function (x) { return (x.postcodes || []).indexOf(zip) >= 0; })[0] || null;
+        if (!pick && hint) pick = r.filter(function (x) { return (x.admin1 || '').toUpperCase() === full.toUpperCase() || x.country_code === hint || (x.country || '').toUpperCase() === hint; })[0] || null;
+        pick = pick || r.filter(function (x) { return x.country_code === 'US'; })[0] || r[0];
+        var st = pick.country_code === 'US' ? Object.keys(STATES).filter(function (k) { return STATES[k] === pick.admin1; })[0] : null;
+        var label = pick.name + (st ? ', ' + st : pick.admin1 ? ', ' + pick.admin1 : pick.country ? ', ' + pick.country : '');
+        if (zip && (pick.postcodes || []).indexOf(zip) >= 0) label += ' ' + zip;
+        return { lat: pick.latitude, lon: pick.longitude, label: label };
+      }).catch(function () { return null; });
+    }
+    function geocodeZip(zip) {
+      return fetchJSONTimeout('https://api.zippopotam.us/us/' + zip, 6000).then(function (j) {
+        var pl = (j.places || [])[0]; if (!pl) return null;
+        return { lat: +pl.latitude, lon: +pl.longitude, label: pl['place name'] + ', ' + pl['state abbreviation'] + ' ' + zip };
+      }).catch(function () { return null; });
+    }
+    function geocode(q) {
+      var zip = (q.match(/\b(\d{5})\b/) || [])[1];
+      return geocodeOm(q).then(function (g) { return g || (zip ? geocodeZip(zip) : null); });
+    }
+    function search(q) {
+      q = q.trim();
+      if (!q) { mode = 'near'; if (here) load(here.lat, here.lon, here.how, here.place); return; }
+      mode = 'search'; lastKey = null;
+      placeEl.textContent = 'Searching…';
+      body.innerHTML = '<div class="card"><p class="muted">🔍 Looking up “' + esc(q) + '”…</p></div>';
+      geocode(q).then(function (g) {
+        if (!g) {
+          body.innerHTML = '<div class="card air-fail"><p>🔍 Couldn\'t find “' + esc(q) + '”. Try a city and state, like <em>Denver, CO</em>, or a 5-digit ZIP.</p></div>';
+          placeEl.textContent = 'Search didn\'t match';
+          return;
+        }
+        load(g.lat, g.lon, 'search', g.label);
+      });
+    }
+
+    form.addEventListener('submit', function (e) { e.preventDefault(); search(qEl.value); });
+    qEl.addEventListener('search', function () { if (!qEl.value.trim() && mode === 'search') { mode = 'near'; if (here) load(here.lat, here.lon, here.how, here.place); } });
+    nearBtn.addEventListener('click', function () {
+      qEl.value = ''; mode = 'near'; lastKey = null;
+      if (here) load(here.lat, here.lon, here.how, here.place);
+      else placeEl.textContent = 'Finding your spot…';
+      var rb = $('#radar-locate'); if (rb && (!here || here.how !== 'gps')) rb.click();
+    });
+    defaultTimer = setTimeout(function () { if (lastKey == null && mode === 'near') load(SF_LAT, SF_LON, 'default'); }, 12000);
+    return { load: load, setPlace: setPlace };
+  }
+
   function initRadar() {
     var statusEl = $('#radar-status'), timeEl = $('#radar-time'), playBtn = $('#radar-play'),
         slider = $('#radar-slider'), locBtn = $('#radar-locate');
@@ -896,6 +1156,7 @@
       describe(guessedPlace || (how === 'default' ? 'Sioux Falls, SD' : 'your area'));
       if (Snow) Snow.load(lat, lon, how, guessedPlace);
       if (Cams) Cams.load(lat, lon, how, guessedPlace);
+      if (Air) Air.load(lat, lon, how, guessedPlace);
       if (how === 'default') { return; }
       // Update the forecast to the visitor's spot (NWS covers the US). Alerts stay SD-wide.
       var inUS = lat > 17 && lat < 72 && lon > -180 && lon < -64; // skip the NWS call (404) for clearly non-US spots
@@ -903,6 +1164,7 @@
         if (place) describe(place, true);
         if (place && Snow && token === locToken) Snow.setPlace(place, how);
         if (place && Cams && token === locToken) Cams.setPlace(place, how);
+        if (place && Air && token === locToken) Air.setPlace(place, how);
       }).catch(function () {
         // Outside NWS coverage: keep Sioux Falls forecast, radar still shows the visitor's area.
         if (token !== locToken) return;
@@ -960,5 +1222,7 @@
   try { Snow = initSnow(); } catch (e) { /* snow section is optional */ }
   var Cams = null;
   try { Cams = initCams(); } catch (e) { /* cams section is optional */ }
+  var Air = null;
+  try { Air = initAir(); } catch (e) { /* air quality section is optional */ }
   loadDefaultWeather(); loadAlerts(); loadGallery(); checkRealChaser(); initRadar();
 })();

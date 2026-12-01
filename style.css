@@ -1,6 +1,6 @@
 :root{--parch:#e9d3a3;--parch2:#d4b981;--ink:#2b1a0e;--wood:#4a2f1a;--wood2:#2e1c0f;--red:#b3261e;--bolt:#ffd84a;--sky:#0e1420}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
 body{margin:0;font-family:'Oswald',system-ui,sans-serif;color:var(--parch);background:var(--sky);line-height:1.5;min-height:100vh}
 .sky{position:fixed;inset:0;z-index:-1;background:
   radial-gradient(ellipse 80% 40% at 20% 10%,#2b3550aa,transparent 70%),
@@ -107,12 +107,14 @@ footer p{max-width:44rem;margin:.4rem auto}
 .leaflet-tooltip-top.you-tip:before{border-top-color:#1a0f07}
 @media (prefers-reduced-motion:reduce){.you-dot{animation:none}}
 @media (max-width:720px){
+  html{scroll-padding-top:150px}
+  .panel{scroll-margin-top:150px}
   .radar-map{height:55vh;min-height:280px}
   .radar-time{text-align:left;min-width:0;flex:1 1 100%}
   .radar-bar .btn{width:100%}
   .wx-grid{grid-template-columns:1fr}
   .nav{flex-direction:column;gap:.3rem;padding:.5rem}
-  .nav nav{justify-content:center;gap:.8rem}
+  .nav nav{justify-content:center;gap:.55rem .7rem}
   .hero{padding-top:1.2rem}
   .grid{grid-template-columns:repeat(2,1fr);gap:.6rem}
 }
@@ -224,4 +226,44 @@ footer p{max-width:44rem;margin:.4rem auto}
   .cam-tile .play{top:45%;width:38px;height:38px;font-size:1.1rem}
   .cam-badge{font-size:.62rem;top:5px;left:5px}
   .cv-bar .src{margin-left:0;flex:1 1 100%}
+}
+
+/* air quality */
+.air-hero{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:1.1rem;align-items:center}
+.air-gauge-card{text-align:center;padding:1rem .8rem .9rem}
+.aqi-gauge{width:100%;max-width:280px;height:auto;display:block;margin:0 auto}
+.aqi-num{font-family:'Rye',serif;font-size:3.4rem;line-height:1;margin:.15rem 0 0}
+.aqi-cat{display:inline-block;font-family:'Rye',serif;font-size:.95rem;letter-spacing:.04em;padding:.2rem .7rem;border:2px solid #1a0f07;border-radius:4px;box-shadow:0 2px 0 #1a0f07;margin-top:.45rem}
+.aqi-driver{margin:.45rem 0 0;font-size:.9rem}
+.air-copy h3{margin:0 0 .35rem;font-size:1.25rem}
+.air-tip{margin:.2rem 0 0;font-size:1.05rem}
+.air-updated{margin:.7rem 0 0;font-size:.85rem;opacity:.8}
+.air-pollutants,.air-extra{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:.9rem}
+.air-tile{padding:.7rem .75rem;min-width:0}
+.air-tile h3{margin:0;font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.air-tile .val{font-family:'Rye',serif;font-size:1.65rem;line-height:1.1;margin:.25rem 0 0}
+.air-tile .val small{font-size:.7rem;font-family:'Oswald',system-ui,sans-serif;font-weight:400;opacity:.8;margin-left:.35rem}
+.air-chip{font-family:'Oswald',system-ui,sans-serif;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;padding:.05rem .4rem;border:2px solid #1a0f07;border-radius:3px;white-space:nowrap}
+.air-chart-card{margin-top:.9rem;padding:.9rem 1rem}
+.air-chart-card h3{margin:0 0 .35rem}
+.air-legend{display:flex;flex-wrap:wrap;gap:.3rem .75rem;align-items:center;font-size:.8rem;margin:0 0 .55rem}
+.air-legend i{display:inline-block;width:12px;height:12px;border:2px solid #1a0f07;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.air-chart{display:flex;gap:3px;align-items:stretch;overflow-x:auto;padding:2px 2px 2px;-webkit-overflow-scrolling:touch}
+.air-hr{flex:1 0 16px;display:flex;flex-direction:column;align-items:center;min-width:16px}
+.air-hr-col{position:relative;width:100%;height:150px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:3px solid var(--wood)}
+.air-hr-bar{display:block;width:78%;margin:0 auto;border-radius:3px 3px 0 0;min-height:2px;border:1px solid #1a0f0755;border-bottom:0}
+.air-hr-val{font-size:.62rem;font-weight:600;line-height:1;margin-bottom:2px;opacity:.85}
+.air-hr-lab{font-size:.62rem;line-height:1.1;margin-top:3px;white-space:nowrap;min-height:1.1em}
+.air-hr.is-now .air-hr-lab{font-family:'Rye',serif;color:var(--red)}
+.air-hr.is-now .air-hr-col{box-shadow:inset 0 0 0 2px #b3261e66}
+.air-fail a{color:var(--red)}
+@media (max-width:720px){
+  .air-hero{grid-template-columns:1fr}
+  .aqi-num{font-size:3rem}
+  .air-pollutants,.air-extra{grid-template-columns:repeat(2,1fr);gap:.6rem}
+  .air-tile .val{font-size:1.45rem}
+  .air-hr{flex:0 0 18px}
+  .air-hr-col{height:130px}
+  .air-hr-val{display:none}
+  .air-hr.is-now .air-hr-val,.air-hr:nth-child(3n) .air-hr-val{display:block}
 }

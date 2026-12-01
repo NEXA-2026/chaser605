@@ -33,6 +33,7 @@
     <a href="#snow">Snow</a>
     <a href="#radar">Radar</a>
     <a href="#cams">Cams</a>
+    <a href="#air">Air</a>
     <a href="#gallery">Gallery</a>
     <a href="#upload">Upload</a>
     <a href="#about">About</a>
@@ -119,6 +120,20 @@
     <div id="cams-grid" class="cams-grid"></div>
     <div id="cams-extra" class="cams-extra"></div>
     <p class="fine">Cams belong to their owners and are shown straight from them: still images from the <a href="https://www.sd511.org/" target="_blank" rel="noopener">South Dakota DOT (SD511)</a>, <a href="https://www.511mt.net/" target="_blank" rel="noopener">Montana DOT (511)</a>, <a href="https://webcams.nyctmc.org/" target="_blank" rel="noopener">NYC DOT</a> and the <a href="https://mesonet.agron.iastate.edu/current/webcam.php" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> (Iowa TV &amp; ISU sky cams), plus public 24/7 YouTube live streams. Coverage is best in the Dakotas, Montana, Iowa and New York City; elsewhere the YouTube search link finds more. Still cams refresh every few minutes; a stream may go offline at any time. Place search by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. For fun only — not for travel or safety decisions.</p>
+  </section>
+
+
+  <section id="air" class="panel">
+    <h2 class="rye">Air Quality</h2>
+    <p class="sub">What's in the air right now · <span id="air-place">Finding your spot…</span></p>
+    <form id="air-search" class="card cams-search" role="search" autocomplete="off">
+      <label class="sr-only" for="air-q">Search air quality by city or ZIP</label>
+      <input id="air-q" type="search" placeholder="Search a city or ZIP — e.g. Rapid City, 57104" enterkeyhint="search">
+      <button class="btn btn-sm" type="submit">🔍 Search</button>
+      <button id="air-near" class="btn btn-sm cams-near" type="button">📍 Near me</button>
+    </form>
+    <div id="air-body" aria-live="polite"><div class="card"><p class="muted">💨 Sniffing the air…</p></div></div>
+    <p class="fine">Air quality from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, based on the Copernicus Atmosphere Monitoring Service (CAMS). U.S. AQI uses EPA category breakpoints. These are model estimates, not a neighborhood sensor. For official air-quality decisions, check <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>. For fun only.</p>
   </section>
 
   <section id="gallery" class="panel">
