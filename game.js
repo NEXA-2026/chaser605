@@ -1464,7 +1464,7 @@
   function lbSubmitError(code, data) {
     switch (code) {
       case 'bad_name': return 'Use 3–12 letters, numbers, spaces or _';
-      case 'blocked_name': return 'Please pick a different name';
+      case 'blocked_name': return 'Please choose a family-friendly name';
       case 'rate_limited': return 'Easy, chaser! Try again in ' + (data.retry_after || 20) + ' s';
       case 'stale': return 'That took too long — tap Submit again';
       case 'implausible_score': case 'implausible_photos': case 'implausible_ef': return 'The score server couldn\'t verify this run';
