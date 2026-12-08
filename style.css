@@ -267,3 +267,19 @@ footer p{max-width:44rem;margin:.4rem auto}
   .air-hr-val{display:none}
   .air-hr.is-now .air-hr-val,.air-hr:nth-child(3n) .air-hr-val{display:block}
 }
+
+/* game card (Storm Intercept) */
+.game-card{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:1.2rem;align-items:center;padding:1rem}
+.game-shot{position:relative;display:block;aspect-ratio:33/50;border:4px solid var(--wood2);border-radius:8px;overflow:hidden;background:#0e1420 center/cover;box-shadow:0 6px 18px #000a;text-decoration:none}
+.game-vid{width:100%;height:100%;object-fit:cover;display:block}
+.game-playtag{position:absolute;left:50%;bottom:.8rem;transform:translateX(-50%);background:linear-gradient(var(--red),#7d1912);color:#fff;border:3px solid #1a0f07;border-radius:6px;padding:.4rem 1.2rem;font-size:1.15rem;box-shadow:0 4px 0 #1a0f07;white-space:nowrap}
+.game-shot:hover .game-playtag{filter:brightness(1.2)}
+.game-info h3{margin:0 0 .4rem;font-size:1.5rem;color:var(--red)}
+.game-info p{margin:.3rem 0 .6rem}
+.game-list{list-style:none;margin:.4rem 0 1rem;padding:0}
+.game-list li{margin:.25rem 0}
+@media (max-width:720px){
+  .game-card{grid-template-columns:1fr;gap:.9rem}
+  .game-shot{max-width:300px;margin:0 auto;width:100%}
+}
+.game-card .btn{color:#fff}

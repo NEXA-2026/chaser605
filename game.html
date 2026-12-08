@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Storm Intercept — Chaser 605 Game</title>
+<meta name="description" content="Chaser605: Storm Intercept — a free storm-chasing arcade game. Drive the chase truck, snap photos of tornadoes, dodge hail and lightning.">
+<meta property="og:title" content="Chaser605: Storm Intercept">
+<meta property="og:description" content="Drive the chase truck. Snap the twister. Don't get sucked in.">
+<meta property="og:image" content="game-preview.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Storm Intercept">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0e1420">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Oswald:wght@400;600&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="safe" aria-hidden="true"></div>
+<div id="stage">
+  <canvas id="c" aria-label="Storm Intercept game" role="img"></canvas>
+
+  <div id="topbtns">
+    <button id="btn-pause" class="ico" type="button" aria-label="Pause" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>
+    </button>
+    <button id="btn-mute" class="ico" type="button" aria-label="Mute sound" aria-pressed="false">
+      <svg id="ico-on" viewBox="0 0 24 24" width="20" height="20"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg id="ico-off" viewBox="0 0 24 24" width="20" height="20" hidden><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div class="pad pad-l"><button data-k="l" type="button">◀</button><button data-k="r" type="button">▶</button></div>
+    <div class="pad pad-r"><button data-k="u" type="button">▲</button><button data-k="d" type="button">▼</button></div>
+  </div>
+
+  <section id="screen-title" class="screen">
+    <div class="card panelcard">
+      <p class="kick">★ Chaser605 presents ★</p>
+      <h1 class="rye">Storm<br>Intercept</h1>
+      <p class="xtag" id="xtag" hidden>🎄 Holiday edition — snow on the plains</p>
+      <p class="lede">Drive the chase truck, get close to the twister and <b>snap the shot</b> — but not <i>too</i> close.</p>
+      <button id="btn-play" class="btn big" type="button">▶ PLAY</button>
+      <p class="best">Best: <b id="best-title">0</b></p>
+      <ul class="how">
+        <li class="how-touch"><b>Drag</b> anywhere to steer, or use the arrow pads</li>
+        <li class="how-key"><b>← → ↑ ↓</b> / <b>W A S D</b> to drive · <b>Space</b> to start &amp; pause</li>
+        <li>Stay in the <b>photo ring</b> to snap a pic — closer = bigger points</li>
+        <li>Dodge hail ⚪, lightning ⚡ &amp; flying junk · grab ⛽ 🔧 📡</li>
+      </ul>
+      <p class="back"><a href="index.html#game">← Back to chaser605.com</a></p>
+    </div>
+  </section>
+
+  <section id="screen-pause" class="screen" hidden>
+    <div class="card panelcard">
+      <h2 class="rye">Paused</h2>
+      <p class="lede">The storm will wait. Probably.</p>
+      <button id="btn-resume" class="btn big" type="button">▶ RESUME</button>
+      <div class="row">
+        <button id="btn-restart" class="btn sm" type="button">↻ Restart</button>
+        <button id="btn-menu" class="btn sm alt" type="button">Menu</button>
+      </div>
+      <p class="back"><a href="index.html#game">← Back to chaser605.com</a></p>
+    </div>
+  </section>
+
+  <section id="screen-over" class="screen" hidden>
+    <div class="card panelcard">
+      <h2 class="rye" id="over-title">Wipeout!</h2>
+      <p class="cause" id="over-cause">Sucked into the vortex!</p>
+      <p class="bigscore"><span id="over-score">0</span></p>
+      <p class="newbest" id="over-new" hidden>★ NEW BEST SCORE ★</p>
+      <p class="stats">Best <b id="over-best">0</b> · Photos <b id="over-photos">0</b> · Top shot <b id="over-shot">0</b></p>
+      <button id="btn-again" class="btn big" type="button">↻ CHASE AGAIN</button>
+      <div class="row">
+        <button id="btn-menu2" class="btn sm alt" type="button">Menu</button>
+        <a class="btn sm alt" href="index.html#game">Back to site</a>
+      </div>
+    </div>
+  </section>
+</div>
+<noscript><p style="color:#fff;text-align:center;padding:2rem">Storm Intercept needs JavaScript. <a href="index.html">Back to chaser605.com</a></p></noscript>
+<script src="game.js"></script>
+</body>
+</html>

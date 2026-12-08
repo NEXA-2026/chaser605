@@ -36,6 +36,7 @@
     <a href="#radar">Radar</a>
     <a href="#cams">Cams</a>
     <a href="#air">Air</a>
+    <a href="#game">Game</a>
     <a href="#gallery">Gallery</a>
     <a href="#upload">Upload</a>
     <a href="#about">About</a>
@@ -138,6 +139,27 @@
     <p class="fine">Air quality from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, based on the Copernicus Atmosphere Monitoring Service (CAMS). U.S. AQI uses EPA category breakpoints. These are model estimates, not a neighborhood sensor. For official air-quality decisions, check <a href="https://www.airnow.gov/" target="_blank" rel="noopener">AirNow</a>. For fun only.</p>
   </section>
 
+  <section id="game" class="panel">
+    <h2 class="rye">Storm Intercept</h2>
+    <p class="sub">The Chaser605 arcade game · free · plays on your phone or computer</p>
+    <div class="card game-card">
+      <a class="game-shot" href="game.html" aria-label="Play Storm Intercept">
+        <video class="game-vid" muted loop playsinline autoplay preload="metadata" poster="game-preview.jpg" aria-hidden="true"><source src="game-teaser.mp4" type="video/mp4"></video>
+        <span class="game-playtag rye">▶ PLAY</span>
+      </a>
+      <div class="game-info">
+        <h3 class="rye">Chase the twister. Snap the shot.</h3>
+        <p>Drive the chase truck across the plains, get inside the <b>photo ring</b> around a tornado and hold steady to snap a picture &mdash; the closer you dare, the more points. Dodge hail, lightning and flying cows, grab fuel, windshield repair and radar boosts, and see how long the storm lets you live.</p>
+        <ul class="game-list">
+          <li>📱 <b>Phone:</b> drag to steer, or use the on-screen pads</li>
+          <li>⌨️ <b>Computer:</b> arrow keys / WASD · Space to pause</li>
+          <li>🏆 Your best score: <b id="game-best">no score yet</b></li>
+        </ul>
+        <a class="btn" href="game.html">▶ Play Storm Intercept</a>
+      </div>
+    </div>
+  </section>
+
   <section id="gallery" class="panel">
     <h2 class="rye">The Gallery</h2>
     <p class="sub">Photos &amp; videos from the chase (and the gas station).</p>
@@ -172,6 +194,9 @@
   <p class="lb-cap"></p>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function(){try{var b=parseInt(localStorage.getItem('c605_storm_best'),10);if(b>0){document.getElementById('game-best').textContent=b.toLocaleString();}}catch(e){}})();
+</script>
 <script src="main.js"></script>
 <script src="xmas.js"></script>
 </body>
