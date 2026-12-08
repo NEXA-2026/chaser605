@@ -1,0 +1,151 @@
+/* =====================================================================
+   Chaser 605 — Holiday theme (snowy Christmas). Loaded after style.css.
+   Everything is scoped to body.xmas, which xmas.js adds Dec 1 – Jan 6.
+   Remove this file + xmas.js (+ their tags in index.html) to revert.
+   ===================================================================== */
+body.xmas{--xred:#c8202f;--xred2:#8e1220;--xgreen:#1f7a3d;--xgreen2:#0f4d24;--xgold:#f2c14e;--xsnow:#f6fbff}
+
+/* ---- falling snow canvas ---- */
+.xmas-snowfall{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:15}
+
+/* ---- nav: garland + string lights ---- */
+body.xmas .nav{position:sticky;border-bottom:4px solid var(--xgreen2);
+  background:
+    linear-gradient(90deg,#0000 0 6px,#ffffff14 6px 9px,#0000 9px 18px),
+    linear-gradient(var(--wood),var(--wood2))}
+body.xmas .nav::before{ /* twisted garland along the top edge */
+  content:"";position:absolute;left:0;right:0;top:0;height:7px;pointer-events:none;
+  background:
+    repeating-linear-gradient(135deg,#2f9a52 0 6px,#1f7a3d 6px 12px,#0f4d24 12px 16px),
+    var(--xgreen)}
+body.xmas .nav::after{ /* string of lights hanging under the nav */
+  content:"";position:absolute;left:0;right:0;top:100%;height:26px;pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 15px,#fff6c8 0 2px,#ff3b3b 2.5px 5px,#b3121f 5.5px 6px,transparent 6.5px) 0 0/44px 26px repeat-x,
+    radial-gradient(circle at 50% 19px,#fff6c8 0 2px,#3fd06a 2.5px 5px,#1c7a3a 5.5px 6px,transparent 6.5px) 22px 0/44px 26px repeat-x,
+    radial-gradient(circle at 50% 15px,#fffbe0 0 2px,#ffd84a 2.5px 5px,#c79a1c 5.5px 6px,transparent 6.5px) 11px 0/44px 26px repeat-x,
+    radial-gradient(circle at 50% 19px,#e6f1ff 0 2px,#5aa9ff 2.5px 5px,#2a64b8 5.5px 6px,transparent 6.5px) 33px 0/44px 26px repeat-x,
+    radial-gradient(ellipse 3px 6px at 50% 6px,#1c5a2e 0 98%,transparent) 0 0/11px 26px repeat-x,
+    linear-gradient(#0d1a12,#0d1a1200) top/100% 3px no-repeat}
+body.xmas .nav .xmas-navlink{color:#fff;background:var(--xred);border:2px solid var(--xgold);border-radius:999px;padding:0 .55rem;line-height:1.5}
+body.xmas .brand{text-shadow:0 0 10px #f2c14e66}
+body.xmas .brand::after{content:" 🎄";font-size:.9em}
+
+/* ---- headings: festive gold/white with a little holly ---- */
+body.xmas .hero h1{color:#fff7e0;text-shadow:3px 3px 0 #0f4d24,5px 5px 0 #000,0 0 28px #ffd84a66}
+body.xmas .hero h1::before,body.xmas .hero h1::after{font-size:.55em;vertical-align:.25em;text-shadow:none}
+body.xmas .hero h1::before{content:"❄️ ";}
+body.xmas .hero h1::after{content:" ❄️";}
+body.xmas .kicker{color:#fff}
+body.xmas .kicker::before{content:"🎄 "}
+body.xmas .kicker::after{content:" 🎄"}
+body.xmas .panel>h2{position:relative;display:inline-block;color:#fff4cf;text-shadow:2px 2px 0 #0f4d24,3px 3px 0 #000}
+body.xmas .panel>h2::after{ /* snow cap sitting on the heading */
+  content:"";position:absolute;left:-6px;right:-6px;top:-9px;height:14px;pointer-events:none;
+  background:
+    radial-gradient(ellipse 16px 8px at 8% 100%,var(--xsnow) 60%,transparent 62%),
+    radial-gradient(ellipse 22px 10px at 28% 100%,var(--xsnow) 60%,transparent 62%),
+    radial-gradient(ellipse 14px 7px at 50% 100%,var(--xsnow) 60%,transparent 62%),
+    radial-gradient(ellipse 24px 11px at 72% 100%,var(--xsnow) 60%,transparent 62%),
+    radial-gradient(ellipse 16px 8px at 92% 100%,var(--xsnow) 60%,transparent 62%);
+  filter:drop-shadow(0 1px 0 #9fc3e055)}
+
+/* ---- cards: snow caps on the top edge ---- */
+body.xmas .card{position:relative;border-color:#3b2412;
+  box-shadow:0 6px 20px #0009,inset 0 0 40px #8a5a1f55,0 0 0 2px #1f7a3d55}
+body.xmas .card::before{
+  content:"";position:absolute;left:-4px;right:-4px;top:-11px;height:18px;pointer-events:none;z-index:2;
+  background:
+    radial-gradient(ellipse 26px 12px at 6% 100%,var(--xsnow) 62%,transparent 64%),
+    radial-gradient(ellipse 34px 15px at 22% 100%,#fff 62%,transparent 64%),
+    radial-gradient(ellipse 22px 10px at 40% 100%,var(--xsnow) 62%,transparent 64%),
+    radial-gradient(ellipse 38px 16px at 60% 100%,#fff 62%,transparent 64%),
+    radial-gradient(ellipse 24px 11px at 80% 100%,var(--xsnow) 62%,transparent 64%),
+    radial-gradient(ellipse 30px 13px at 96% 100%,#fff 62%,transparent 64%);
+  filter:drop-shadow(0 2px 1px #0b2a4a33)}
+/* snow outlook stat chips sit on the top edge too; nudge snow caps on those so they don't collide */
+body.xmas .snow-stat::before{top:-11px}
+
+/* poster: a snowy frame */
+body.xmas .poster img{box-shadow:0 0 0 4px #000,0 0 0 8px var(--xgreen),0 0 0 11px var(--xred),0 18px 50px #000c,0 0 60px #ffd84a33}
+
+/* buttons: keep western shape, add gold rim */
+body.xmas .btn{border-color:#1a0f07;box-shadow:0 4px 0 #1a0f07,0 0 0 2px #f2c14e55}
+
+/* footer garland line */
+body.xmas footer{border-top:4px solid var(--xgreen2);position:relative}
+body.xmas footer::before{content:"🎄 ❄ 🎁 ❄ ⛄ ❄ 🎁 ❄ 🎄";display:block;letter-spacing:.3em;margin-bottom:.4rem;font-size:1rem}
+
+/* ================= Santa Tracker ================= */
+.santa-tracker{max-width:1050px;margin:0 auto;padding:2.2rem 1.2rem .6rem;scroll-margin-top:90px}
+.santa-card{position:relative;border-radius:12px;padding:1.4rem 1.3rem 1.1rem;text-align:center;color:#fff7e6;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%,#2a6b4144,transparent 70%),
+    linear-gradient(160deg,#14301f,#0d2116 60%,#1a120b);
+  border:4px solid var(--xgold,#f2c14e);
+  box-shadow:0 10px 30px #000a,inset 0 0 0 3px #8e1220,inset 0 0 60px #0008}
+.santa-card::before{ /* candy-cane stripe along the top inside edge */
+  content:"";position:absolute;left:10px;right:10px;top:6px;height:8px;border-radius:4px;pointer-events:none;
+  background:repeating-linear-gradient(135deg,#c8202f 0 10px,#fff 10px 20px)}
+.santa-card::after{ /* snow on top of the card */
+  content:"";position:absolute;left:-4px;right:-4px;top:-13px;height:22px;pointer-events:none;
+  background:
+    radial-gradient(ellipse 40px 16px at 5% 100%,#fff 62%,transparent 64%),
+    radial-gradient(ellipse 56px 20px at 24% 100%,#f6fbff 62%,transparent 64%),
+    radial-gradient(ellipse 36px 14px at 46% 100%,#fff 62%,transparent 64%),
+    radial-gradient(ellipse 60px 20px at 68% 100%,#f6fbff 62%,transparent 64%),
+    radial-gradient(ellipse 44px 16px at 92% 100%,#fff 62%,transparent 64%);
+  filter:drop-shadow(0 2px 1px #0004)}
+.santa-kicker{font-family:'Special Elite',monospace;letter-spacing:.08em;color:var(--xgold,#f2c14e);margin:.6rem 0 .1rem;font-size:.9rem}
+.santa-title{font-size:clamp(2rem,6vw,3.2rem);margin:0;color:#fff7e0;text-shadow:3px 3px 0 #8e1220,5px 5px 0 #000}
+.santa-title::before{content:"🎅 "}
+.santa-sub{margin:.1rem 0 .8rem;opacity:.9}
+.santa-phase:empty{display:none}
+.santa-phase{margin:.4rem 0 1rem;padding:.8rem;border:3px dashed var(--xgold,#f2c14e);border-radius:10px;background:#0003}
+.santa-big{font-size:clamp(1.6rem,5vw,2.6rem);margin:0;color:#fff}
+.santa-phase-text{margin:.3rem 0 0;font-size:1.05rem}
+.santa-clocks{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:.4rem 0 1rem}
+.santa-clocks[hidden]{display:none}
+.santa-clock{background:linear-gradient(160deg,#1d4a2c,#12301d);border:3px solid #f2c14e99;border-radius:10px;padding:.7rem .6rem .8rem;box-shadow:inset 0 0 30px #0006}
+.santa-clock h3{margin:0;font-family:'Rye',serif;font-weight:400;font-size:clamp(1rem,2.6vw,1.35rem);color:#fff4cf}
+.santa-when{margin:.1rem 0 .5rem;font-size:.85rem;opacity:.85;font-family:'Special Elite',monospace}
+.cd{display:flex;justify-content:center;gap:.45rem}
+.cd-unit{display:flex;flex-direction:column;align-items:center;min-width:3.3rem;padding:.35rem .3rem .25rem;border-radius:8px;
+  background:linear-gradient(#f7e7bf,#e6c98a);color:#2b1a0e;border:3px solid #2b1a0e;box-shadow:0 3px 0 #0008}
+.cd-unit b{font-family:'Rye',serif;font-weight:400;font-size:clamp(1.5rem,4.5vw,2.4rem);line-height:1;font-variant-numeric:tabular-nums}
+.cd-unit small{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;margin-top:.15rem}
+#clock-xmas .cd-unit{background:linear-gradient(#fff,#f3dede);box-shadow:0 3px 0 #0008,inset 0 -4px 0 #c8202f55}
+
+.sleigh{margin:0 0 1rem;padding:.9rem .9rem .6rem;border-radius:10px;background:#00000040;border:2px solid #ffffff22;text-align:left}
+.sleigh-h{margin:0 0 .2rem;font-family:'Rye',serif;font-weight:400;font-size:clamp(1.05rem,2.8vw,1.35rem);color:#fff4cf;text-align:center}
+.sleigh-place{margin:0 0 .6rem;text-align:center;font-size:.95rem;opacity:.9}
+.sleigh-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.sleigh-box{background:linear-gradient(135deg,var(--parch),var(--parch2));color:var(--ink);border:3px solid var(--wood);border-radius:8px;padding:.7rem .8rem}
+.sleigh-box h4{margin:0 0 .4rem;font-family:'Rye',serif;font-weight:400;font-size:1rem}
+.sleigh-badge{display:inline-block;margin:0 0 .35rem;font-family:'Rye',serif;font-size:.85rem;letter-spacing:.03em;padding:.12rem .55rem;border:2px solid #1a0f07;border-radius:4px;box-shadow:0 2px 0 #1a0f07}
+.sleigh-badge.go{background:#2faa55;color:#fff}
+.sleigh-badge.bumpy{background:#ffd84a;color:#1a0f07}
+.sleigh-badge.hold{background:#c8202f;color:#fff}
+.sleigh-badge.pending{background:#dfe9f5;color:#0b2a4a}
+.sleigh-cond{margin:.1rem 0;font-size:1.1rem;font-weight:600}
+.sleigh-meta{margin:.1rem 0 .35rem;font-size:.92rem}
+.sleigh-note{margin:.2rem 0 0;font-size:.95rem;font-style:italic}
+.sleigh-fine{margin:.5rem 0 0;text-align:center;color:#fff7e6}
+.santa-card .fine a,.sleigh a{color:var(--xgold,#f2c14e)}
+
+.santa-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.8rem;margin:.2rem 0 .7rem}
+.santa-btn{font-size:clamp(1rem,2.6vw,1.25rem);padding:.75rem 1.4rem;color:#fff}
+.santa-btn-norad{background:linear-gradient(#d62839,#8e1220)}
+.santa-btn-google{background:linear-gradient(#2a9a4e,#14602e)}
+.santa-fine{margin:.2rem auto 0;max-width:46rem;color:#fff7e6}
+
+@media (max-width:720px){
+  .santa-tracker{padding:1.8rem .7rem .4rem;scroll-margin-top:170px}
+  .santa-card{padding:1.1rem .7rem .9rem}
+  .santa-clocks,.sleigh-grid{grid-template-columns:1fr;gap:.7rem}
+  .cd{gap:.35rem}
+  .cd-unit{min-width:3.6rem;flex:1 1 0}
+  .santa-btn{width:100%}
+  body.xmas .nav::after{height:22px}
+}
+@media (prefers-reduced-motion:reduce){.xmas-snowfall{display:none}}

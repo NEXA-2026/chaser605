@@ -1154,6 +1154,8 @@
         statusEl.innerHTML = '📍 Radar centered on <strong>' + esc(place) + '</strong> <span class="muted">(' + src + ')</span>' + (permNote ? ' <span class="muted">' + esc(permNote) + '</span>' : '');
       };
       describe(guessedPlace || (how === 'default' ? 'Sioux Falls, SD' : 'your area'));
+      // Holiday add-on (xmas.js) listens for this; harmless when xmas.js isn't loaded.
+      try { document.dispatchEvent(new CustomEvent('chaser605:location', { detail: { lat: lat, lon: lon, how: how, place: guessedPlace || null } })); } catch (e) { /* older browsers */ }
       if (Snow) Snow.load(lat, lon, how, guessedPlace);
       if (Cams) Cams.load(lat, lon, how, guessedPlace);
       if (Air) Air.load(lat, lon, how, guessedPlace);
@@ -1165,6 +1167,7 @@
         if (place && Snow && token === locToken) Snow.setPlace(place, how);
         if (place && Cams && token === locToken) Cams.setPlace(place, how);
         if (place && Air && token === locToken) Air.setPlace(place, how);
+        if (place && token === locToken) { try { document.dispatchEvent(new CustomEvent('chaser605:place', { detail: { place: place, how: how } })); } catch (e) { /* older browsers */ } }
       }).catch(function () {
         // Outside NWS coverage: keep Sioux Falls forecast, radar still shows the visitor's area.
         if (token !== locToken) return;
