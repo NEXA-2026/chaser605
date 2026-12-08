@@ -283,3 +283,21 @@ footer p{max-width:44rem;margin:.4rem auto}
   .game-shot{max-width:300px;margin:0 auto;width:100%}
 }
 .game-card .btn{color:#fff}
+
+/* game card: top-5 online leaderboard preview */
+.game-lb{margin:.2rem 0 .9rem;padding:.55rem .7rem .45rem;background:#4a2f1a1a;border:2px dashed #4a2f1a66;border-radius:8px}
+.game-lb-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.25rem}
+.game-lb-head h4{margin:0;font-size:1.1rem;color:var(--red)}
+.game-lb-tabs{display:flex;gap:.3rem}
+.game-lb-tab{font:600 .78rem 'Oswald',system-ui,sans-serif;padding:.15rem .6rem;border:2px solid var(--wood);border-radius:999px;background:#fffaf066;color:var(--wood);cursor:pointer}
+.game-lb-tab.on{background:linear-gradient(var(--red),#7d1912);color:#fff;border-color:#1a0f07}
+.game-lb-list{list-style:none;margin:0;padding:0}
+.game-lb-list li{display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;gap:.4rem;align-items:center;padding:.22rem .15rem;border-bottom:1px solid #4a2f1a2e;font-size:.95rem}
+.game-lb-list li:last-child{border-bottom:0}
+.game-lb-list .r{text-align:center;font-family:'Rye',Georgia,serif;color:var(--red)}
+.game-lb-list .n{font-weight:600;letter-spacing:.05em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-lb-list .s{font-family:'Rye',Georgia,serif;white-space:nowrap}
+.game-lb-msg{margin:.4rem 0;font-size:.92rem;opacity:.85}
+.game-lb-msg.offline{color:var(--red);font-weight:600;opacity:1}
+.game-btns{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.game-card .btn.game-lb-link{background:linear-gradient(var(--wood),var(--wood2));color:var(--parch)}

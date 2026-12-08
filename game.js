@@ -28,6 +28,15 @@
   var best = parseInt(lsGet(BEST_KEY), 10) || 0;
   var muted = lsGet(MUTE_KEY) === '1';
 
+  /* ------------------------------------------- online leaderboard settings */
+  // The server address lives in leaderboard-config.js (loaded by game.html and index.html),
+  // so there is one place to change it. ?lb=<url> overrides it for local testing.
+  var LEADERBOARD_API = String(window.CHASER605_LEADERBOARD_API || 'https://chaser605-leaderboard.chaser605.workers.dev').trim().replace(/\/+$/, '');
+  if (qs.get('lb')) LEADERBOARD_API = String(qs.get('lb')).trim().replace(/\/+$/, '');
+  // Casual anti-tamper checksum key. It ships in this public file, so it only deters casual edits.
+  var LB_CHECKSUM_KEY = 'chaser605-storm-intercept-lb-v1';
+  var NAME_KEY = 'c605_lb_name';
+
   var rnd = Math.random;
   function rr(a, b) { return a + (b - a) * rnd(); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -233,6 +242,7 @@
   var truck, torn, hails, bolts, debris, picks, parts, texts, scenery, flakes;
   var t, diff, speed, scroll, score, hull, fuel, combo, comboT, photos, bestShot, radarT, causeKey;
   var tornT, nextX, hailT, boltT, pickT, sceneAcc, sinceFuel, shake, flashW, flashR, flashY, banner, deadT, lastEF, lowT, hintT, firstPhoto;
+  var maxEF;
   var attract = { x: 180, y: 200, ph: 0 };
 
   var keys = {}, btn = { l: 0, r: 0, u: 0, d: 0 };
@@ -245,6 +255,7 @@
     photos = 0; bestShot = 0; radarT = 0; causeKey = '';
     tornT = 1.6; nextX = rr(80, W - 80); hailT = 14; boltT = 36; pickT = 4.5; sceneAcc = 0; sinceFuel = 0;
     shake = 0; flashW = 0; flashR = 0; flashY = 0; banner = null; deadT = 0; lastEF = 0; lowT = 0; hintT = 0; firstPhoto = true;
+    maxEF = 0;
     // pre-populate scenery so the first screen isn't empty
     for (var y = 20; y < H; y += rr(50, 120)) spawnScenery(y);
   }
@@ -425,6 +436,7 @@
       hintT += dt;
       var ef = efLevel();
       if (ef !== lastEF) { lastEF = ef; say('EF' + ef + ' — storm intensifying!', '#ff8a5e'); sfx.level(); }
+      if (ef > maxEF) maxEF = ef;
     }
 
     if (playing || dead) {
@@ -1104,19 +1116,21 @@
 
   /* ------------------------------------------------------------ game flow */
   var els = {
-    title: $('screen-title'), pause: $('screen-pause'), over: $('screen-over'),
+    title: $('screen-title'), pause: $('screen-pause'), over: $('screen-over'), lb: $('screen-lb'),
     bPause: $('btn-pause'), bMute: $('btn-mute')
   };
   function showScreen(name) {
     els.title.hidden = name !== 'title';
     els.pause.hidden = name !== 'pause';
     els.over.hidden = name !== 'over';
+    if (els.lb) els.lb.hidden = name !== 'lb';
     document.body.classList.toggle('playing', name === 'none');
     els.bPause.hidden = name !== 'none';
   }
 
   function startGame() {
     audioUnlock();
+    lbResetEntry();
     reset();
     S.mode = 'play';
     showScreen('none');
@@ -1155,7 +1169,9 @@
     $('over-best').textContent = best;
     $('over-photos').textContent = photos;
     $('over-shot').textContent = bestShot;
+    if ($('over-ef')) $('over-ef').textContent = maxEF;
     showScreen('over');
+    lbOnGameOver();
     if (rumbleG && AC) rumbleG.gain.setTargetAtTime(0, AC.currentTime, 0.05);
   }
 
@@ -1165,6 +1181,7 @@
   var KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (typingInField(e)) return;                 // name entry: let the keyboard type
     var k = e.key, dir = KEYMAP[k];
     if (dir) { keys[dir] = true; e.preventDefault(); return; }
     if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
@@ -1275,6 +1292,269 @@
   last = performance.now();
   requestAnimationFrame(loop);
   if (document.fonts && document.fonts.load) { document.fonts.load("20px Rye"); document.fonts.load("14px Oswald"); }
+
+  /* ------------------------------------------------------------ leaderboard */
+  // Talks to the Cloudflare Worker in /workspace/chaser605-leaderboard-worker.
+  // If LEADERBOARD_API is unset/placeholder or a request fails, the game keeps
+  // working and the leaderboard UI says "Leaderboard offline".
+  var LB_TIMEOUT = 8000;
+  var lbRun = null;          // stats of the run that just ended
+  var lbReturn = 'title';    // screen to go back to when closing the leaderboard
+  var lbPeriod = 'all';
+  var lbCache = { all: null, week: null };
+  var lbHighlightId = null;
+
+  function typingInField(e) {
+    var el = e.target;
+    return !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));
+  }
+
+  function lbConfigured() {
+    return /^https?:\/\/[^/]+/i.test(LEADERBOARD_API) && !/YOUR-WORKER|example\.workers\.dev/i.test(LEADERBOARD_API);
+  }
+
+  function lbFetch(path, opts) {
+    opts = opts || {};
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, LB_TIMEOUT);
+    var init = { method: opts.method || 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit' };
+    if (ctrl) init.signal = ctrl.signal;
+    if (opts.body) { init.headers = { 'Content-Type': 'application/json' }; init.body = JSON.stringify(opts.body); }
+    return fetch(LEADERBOARD_API + path, init).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        clearTimeout(timer);
+        return { status: r.status, data: data || {} };
+      });
+    }, function (err) { clearTimeout(timer); throw err; });
+  }
+
+  function lbNormalizeName(v) { return String(v || '').trim().replace(/\s+/g, ' ').toUpperCase(); }
+  function lbValidName(n) { return /^[A-Z0-9 _]{3,12}$/.test(n); }
+
+  function lbHex(buf) {
+    var b = new Uint8Array(buf), out = '';
+    for (var i = 0; i < b.length; i++) out += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return out;
+  }
+  function lbSign(p) {
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.reject(new Error('no webcrypto'));
+    var msg = ['v1', p.name, p.score, p.duration_ms, p.photos, p.max_ef, p.ts].join('|');
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(LB_CHECKSUM_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      .then(function (k) { return crypto.subtle.sign('HMAC', k, enc.encode(msg)); })
+      .then(lbHex);
+  }
+
+  function lbEsc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function lbDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    try { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' }); } catch (e) { return ''; }
+  }
+
+  function lbRowsHtml(scores, highlightId) {
+    var h = '<ol class="lb-list">';
+    for (var i = 0; i < scores.length; i++) {
+      var r = scores[i], me = highlightId != null && r.id === highlightId;
+      var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(r.rank || i + 1);
+      var sub = (r.photos || 0) + ' photo' + (r.photos === 1 ? '' : 's') + ' · EF' + (r.max_ef || 0) + (r.date ? ' · ' + lbDate(r.date) : '');
+      h += '<li' + (me ? ' class="me"' : '') + '><span class="lb-rank">' + medal + '</span>' +
+        '<span class="lb-name">' + lbEsc(r.name) + '<span class="lb-sub">' + lbEsc(sub) + '</span></span>' +
+        '<span class="lb-score">' + Number(r.score).toLocaleString() + '</span></li>';
+    }
+    return h + '</ol>';
+  }
+
+  function lbLoad(period, fresh) {
+    if (!lbConfigured()) return Promise.reject(new Error('offline'));
+    if (!fresh && lbCache[period]) return Promise.resolve(lbCache[period]);
+    var path = period === 'week' ? '/scores/week?limit=20' : '/scores?limit=20';
+    return lbFetch(path).then(function (r) {
+      if (r.status !== 200 || !r.data.ok || !Array.isArray(r.data.scores)) throw new Error('bad response');
+      lbCache[period] = r.data;
+      return r.data;
+    });
+  }
+
+  function lbRenderBoard() {
+    var body = $('lb-body');
+    var tabs = document.querySelectorAll('.lb-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].dataset.period === lbPeriod;
+      tabs[i].classList.toggle('on', on); tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (!lbConfigured()) { body.innerHTML = '<p class="lb-offline">📡 Leaderboard offline</p><p class="lb-empty">Online scores are coming soon. Your best score is still saved on this device.</p>'; return; }
+    body.innerHTML = '<p class="lb-loading">Loading scores…</p>';
+    var period = lbPeriod;
+    lbLoad(period, true).then(function (d) {
+      if (period !== lbPeriod || els.lb.hidden) return;
+      if (!d.scores.length) { body.innerHTML = '<p class="lb-empty">' + (period === 'week' ? 'No scores this week yet — be the first!' : 'No scores yet — be the first!') + '</p>'; return; }
+      body.innerHTML = lbRowsHtml(d.scores, lbHighlightId);
+      var me = body.querySelector('li.me');
+      if (me && me.scrollIntoView) me.scrollIntoView({ block: 'nearest' });
+    }, function () {
+      if (period !== lbPeriod || els.lb.hidden) return;
+      body.innerHTML = '<p class="lb-offline">📡 Leaderboard offline</p><p class="lb-empty">Couldn\'t reach the score server. Try again later.</p>';
+    });
+  }
+
+  function lbOpen(from) {
+    lbReturn = from;
+    releaseInputs();
+    showScreen('lb');
+    lbRenderBoard();
+  }
+  function lbClose() {
+    showScreen(lbReturn === 'over' ? 'over' : 'title');
+  }
+
+  function lbMsg(text, kind) {
+    var m = $('lb-entry-msg');
+    m.textContent = text || '';
+    m.className = 'lb-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function lbShowEntry(top20) {
+    var box = $('lb-entry');
+    box.hidden = false;
+    box.classList.toggle('top20', !!top20);
+    $('lb-entry-h').textContent = top20 ? '🏆 Top-20 score! Add your name' : '🏆 Add your score to the leaderboard';
+    $('lb-want').hidden = true;
+    var inp = $('lb-name');
+    if (!inp.value) inp.value = lbNormalizeName(lsGet(NAME_KEY) || '').slice(0, 12);
+    $('lb-submit').disabled = false;
+    lbMsg('3–12 letters or numbers', '');
+  }
+
+  function lbOnGameOver() {
+    var sc = Math.floor(score);
+    lbRun = {
+      score: sc, duration_ms: Math.round(t * 1000), photos: photos, max_ef: maxEF,
+      submitted: false, submitting: false
+    };
+    lbHighlightId = null;
+    $('lb-entry').hidden = true;
+    $('lb-want').hidden = true;
+    lbMsg('', '');
+    if (sc <= 0) return;
+    if (!lbConfigured()) {
+      // offline: no entry form, just a quiet note
+      lbMsg('', '');
+      $('lb-want').hidden = false;
+      $('lb-want').textContent = '📡 Leaderboard offline';
+      $('lb-want').disabled = true;
+      return;
+    }
+    $('lb-want').disabled = false;
+    $('lb-want').textContent = '🏆 Add my score to the leaderboard';
+    lbLoad('all', true).then(function (d) {
+      if (!lbRun || lbRun.submitted || S.mode !== 'over') return;
+      var list = d.scores;
+      var top20 = list.length < 20 || sc > list[list.length - 1].score;
+      if (top20) lbShowEntry(true);
+      else $('lb-want').hidden = false;
+    }, function () {
+      if (!lbRun || S.mode !== 'over') return;
+      $('lb-want').hidden = false;
+      $('lb-want').textContent = '📡 Leaderboard offline';
+      $('lb-want').disabled = true;
+    });
+  }
+
+  function lbSubmitError(code, data) {
+    switch (code) {
+      case 'bad_name': return 'Use 3–12 letters, numbers, spaces or _';
+      case 'blocked_name': return 'Please pick a different name';
+      case 'rate_limited': return 'Easy, chaser! Try again in ' + (data.retry_after || 20) + ' s';
+      case 'stale': return 'That took too long — tap Submit again';
+      case 'implausible_score': case 'implausible_photos': case 'implausible_ef': return 'The score server couldn\'t verify this run';
+      case 'bad_signature': return 'The score server couldn\'t verify this run';
+      default: return '📡 Leaderboard offline — couldn\'t submit';
+    }
+  }
+
+  function lbSubmit(e) {
+    if (e) e.preventDefault();
+    if (!lbRun || lbRun.submitted || lbRun.submitting) return;
+    var inp = $('lb-name');
+    var name = lbNormalizeName(inp.value);
+    inp.value = name;
+    if (!lbValidName(name)) { lbMsg('Use 3–12 letters, numbers, spaces or _', 'err'); inp.focus(); return; }
+    if (!lbConfigured()) { lbMsg('📡 Leaderboard offline', 'err'); return; }
+    var payload = {
+      name: name, score: lbRun.score, duration_ms: lbRun.duration_ms, photos: lbRun.photos, max_ef: lbRun.max_ef,
+      ts: Math.floor(Date.now() / 1000)
+    };
+    lbRun.submitting = true;
+    $('lb-submit').disabled = true;
+    lbMsg('Sending…', '');
+    lbSign(payload).then(function (sig) {
+      payload.sig = sig;
+      return lbFetch('/scores', { method: 'POST', body: payload });
+    }).then(function (r) {
+      lbRun.submitting = false;
+      if (r.status === 201 && r.data.ok) {
+        lbRun.submitted = true;
+        lsSet(NAME_KEY, name);
+        lbHighlightId = r.data.id;
+        lbCache.all = null; lbCache.week = null;
+        $('lb-form').hidden = true;
+        inp.disabled = true;
+        var rank = r.data.rank, wr = r.data.week_rank;
+        lbMsg('✅ On the board! #' + rank + ' all-time' + (wr ? ' · #' + wr + ' this week' : ''), 'ok');
+        $('lb-submit').textContent = 'Done';
+        try { inp.blur(); } catch (err) { /* ignore */ }
+        return;
+      }
+      $('lb-submit').disabled = false;
+      lbMsg(lbSubmitError(r.data && r.data.error, r.data || {}), 'err');
+    }, function () {
+      lbRun.submitting = false;
+      $('lb-submit').disabled = false;
+      lbMsg('📡 Leaderboard offline — couldn\'t submit', 'err');
+    });
+  }
+
+  // reset the entry form when a new run starts
+  function lbResetEntry() {
+    if (!$('lb-form')) return;
+    var inp = $('lb-name');
+    if (inp) { inp.disabled = false; }
+    $('lb-form').hidden = false;
+    if ($('lb-submit')) { $('lb-submit').textContent = 'Submit'; $('lb-submit').disabled = false; }
+    if ($('lb-entry')) $('lb-entry').hidden = true;
+    if ($('lb-want')) { $('lb-want').hidden = true; $('lb-want').disabled = false; }
+    lbRun = null;
+  }
+
+  if ($('lb-form')) {
+    $('lb-form').addEventListener('submit', lbSubmit);
+    $('lb-name').addEventListener('input', function () {
+      var v = this.value.toUpperCase().replace(/[^A-Z0-9 _]/g, '');
+      if (v !== this.value) this.value = v;
+    });
+    // iPhone keyboard: keep the name box visible above the keyboard
+    var kbFix = function () {
+      var vv = window.visualViewport;
+      var focused = document.activeElement === $('lb-name');
+      var kbOpen = focused && vv && (window.innerHeight - vv.height > 120);
+      document.body.classList.toggle('kb', !!kbOpen);
+      if (focused) setTimeout(function () { try { $('lb-entry').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ } }, 60);
+    };
+    $('lb-name').addEventListener('focus', kbFix);
+    $('lb-name').addEventListener('blur', function () { setTimeout(kbFix, 80); });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', kbFix);
+    $('lb-want').addEventListener('click', function () { if (!this.disabled) lbShowEntry(false); });
+    $('btn-lb-title').addEventListener('click', function () { lbOpen('title'); });
+    $('btn-lb-over').addEventListener('click', function () { lbOpen('over'); });
+    $('btn-lb-close').addEventListener('click', lbClose);
+    Array.prototype.forEach.call(document.querySelectorAll('.lb-tab'), function (b) {
+      b.addEventListener('click', function () { lbPeriod = b.dataset.period; lbRenderBoard(); });
+    });
+  }
+
+  // deep link from the site's Game card: game.html#leaderboard opens the leaderboard
+  if (/^#leaderboard$/i.test(location.hash) && $('screen-lb')) lbOpen('title');
 
   // small hook so automated tests (and curious devs) can inspect/step the game
   window.__c605 = {

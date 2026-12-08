@@ -155,7 +155,20 @@
           <li>⌨️ <b>Computer:</b> arrow keys / WASD · Space to pause</li>
           <li>🏆 Your best score: <b id="game-best">no score yet</b></li>
         </ul>
-        <a class="btn" href="game.html">▶ Play Storm Intercept</a>
+        <div class="game-lb" id="game-lb">
+          <div class="game-lb-head">
+            <h4 class="rye">🏆 Top Chasers</h4>
+            <div class="game-lb-tabs" role="tablist" aria-label="Leaderboard period">
+              <button type="button" class="game-lb-tab on" role="tab" aria-selected="true" data-period="all">All-time</button>
+              <button type="button" class="game-lb-tab" role="tab" aria-selected="false" data-period="week">This week</button>
+            </div>
+          </div>
+          <div id="game-lb-body" aria-live="polite"><p class="game-lb-msg">Loading scores…</p></div>
+        </div>
+        <div class="game-btns">
+          <a class="btn" href="game.html">▶ Play Storm Intercept</a>
+          <a class="btn game-lb-link" href="game.html#leaderboard">🏆 Leaderboard</a>
+        </div>
       </div>
     </div>
   </section>
@@ -196,6 +209,54 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function(){try{var b=parseInt(localStorage.getItem('c605_storm_best'),10);if(b>0){document.getElementById('game-best').textContent=b.toLocaleString();}}catch(e){}})();
+</script>
+<script src="leaderboard-config.js"></script>
+<script>
+/* Game card: top-5 online leaderboard preview (Storm Intercept). */
+(function () {
+  var API = String(window.CHASER605_LEADERBOARD_API || '').replace(/\/+$/, '');
+  var body = document.getElementById('game-lb-body');
+  if (!body) return;
+  var period = 'all', cache = {};
+  function configured() { return /^https?:\/\/[^/]+/i.test(API) && !/YOUR-WORKER|example\.workers\.dev/i.test(API); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function offline() { body.innerHTML = '<p class="game-lb-msg offline">📡 Leaderboard offline</p>'; }
+  function render(d) {
+    var list = (d.scores || []).slice(0, 5);
+    if (!list.length) { body.innerHTML = '<p class="game-lb-msg">' + (period === 'week' ? 'No scores this week yet — be the first!' : 'No scores yet — be the first!') + '</p>'; return; }
+    var medals = ['🥇', '🥈', '🥉'];
+    body.innerHTML = '<ol class="game-lb-list">' + list.map(function (r, i) {
+      return '<li><span class="r">' + (medals[i] || (i + 1)) + '</span><span class="n">' + esc(r.name) + '</span><span class="s">' + Number(r.score).toLocaleString() + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function load() {
+    if (!configured() || !window.fetch) { offline(); return; }
+    if (cache[period]) { render(cache[period]); return; }
+    body.innerHTML = '<p class="game-lb-msg">Loading scores…</p>';
+    var want = period;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 8000);
+    fetch(API + (want === 'week' ? '/scores/week?limit=5' : '/scores?limit=5'), { mode: 'cors', cache: 'no-store', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        clearTimeout(timer);
+        if (!x.ok || !x.d || !x.d.ok || !Array.isArray(x.d.scores)) throw new Error('bad');
+        cache[want] = x.d;
+        if (want === period) render(x.d);
+      }, function () { clearTimeout(timer); if (want === period) offline(); })
+      .catch(function () { if (want === period) offline(); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.game-lb-tab'), function (b) {
+    b.addEventListener('click', function () {
+      period = b.dataset.period;
+      Array.prototype.forEach.call(document.querySelectorAll('.game-lb-tab'), function (o) {
+        var on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      load();
+    });
+  });
+  load();
+})();
 </script>
 <script src="main.js"></script>
 <script src="xmas.js"></script>

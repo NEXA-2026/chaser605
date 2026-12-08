@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Storm Intercept — Chaser 605 Game</title>
 <meta name="description" content="Chaser605: Storm Intercept — a free storm-chasing arcade game. Drive the chase truck, snap photos of tornadoes, dodge hail and lightning.">
 <meta property="og:title" content="Chaser605: Storm Intercept">
@@ -48,6 +48,7 @@
       <p class="lede">Drive the chase truck, get close to the twister and <b>snap the shot</b> — but not <i>too</i> close.</p>
       <button id="btn-play" class="btn big" type="button">▶ PLAY</button>
       <p class="best">Best: <b id="best-title">0</b></p>
+      <button id="btn-lb-title" class="btn sm alt lb-open" type="button">🏆 Leaderboard</button>
       <ul class="how">
         <li class="how-touch"><b>Drag</b> anywhere to steer, or use the arrow pads</li>
         <li class="how-key"><b>← → ↑ ↓</b> / <b>W A S D</b> to drive · <b>Space</b> to start &amp; pause</li>
@@ -77,16 +78,41 @@
       <p class="cause" id="over-cause">Sucked into the vortex!</p>
       <p class="bigscore"><span id="over-score">0</span></p>
       <p class="newbest" id="over-new" hidden>★ NEW BEST SCORE ★</p>
-      <p class="stats">Best <b id="over-best">0</b> · Photos <b id="over-photos">0</b> · Top shot <b id="over-shot">0</b></p>
+      <p class="stats">Best <b id="over-best">0</b> · Photos <b id="over-photos">0</b> · Top shot <b id="over-shot">0</b> · EF<b id="over-ef">0</b></p>
+      <button id="lb-want" class="lb-want" type="button" hidden>🏆 Add my score to the leaderboard</button>
+      <div id="lb-entry" class="lb-entry" hidden>
+        <p class="lb-entry-h" id="lb-entry-h">🏆 Submit your score</p>
+        <form id="lb-form" class="lb-form" autocomplete="off" novalidate>
+          <label class="sr-only" for="lb-name">Your leaderboard name</label>
+          <input id="lb-name" type="text" maxlength="12" placeholder="YOUR NAME" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="lb-entry-msg">
+          <button id="lb-submit" class="btn sm" type="submit">Submit</button>
+        </form>
+        <p id="lb-entry-msg" class="lb-msg" role="status" aria-live="polite"></p>
+      </div>
       <button id="btn-again" class="btn big" type="button">↻ CHASE AGAIN</button>
       <div class="row">
+        <button id="btn-lb-over" class="btn sm alt lb-open" type="button">🏆 Leaderboard</button>
         <button id="btn-menu2" class="btn sm alt" type="button">Menu</button>
         <a class="btn sm alt" href="index.html#game">Back to site</a>
       </div>
     </div>
   </section>
+
+  <section id="screen-lb" class="screen" hidden>
+    <div class="card panelcard lb-card">
+      <h2 class="rye lb-h">🏆 Leaderboard</h2>
+      <div class="lb-tabs" role="tablist" aria-label="Leaderboard period">
+        <button type="button" class="lb-tab on" role="tab" aria-selected="true" data-period="all">All-time</button>
+        <button type="button" class="lb-tab" role="tab" aria-selected="false" data-period="week">This week</button>
+      </div>
+      <div id="lb-body" class="lb-body" aria-live="polite"></div>
+      <p class="lb-note">Week resets Monday 12 AM Central</p>
+      <button id="btn-lb-close" class="btn sm alt" type="button">← Back</button>
+    </div>
+  </section>
 </div>
 <noscript><p style="color:#fff;text-align:center;padding:2rem">Storm Intercept needs JavaScript. <a href="index.html">Back to chaser605.com</a></p></noscript>
+<script src="leaderboard-config.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
